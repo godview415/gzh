@@ -1,6 +1,6 @@
 # 公眾號雜誌排版台
 
-把 Markdown 風格的純文字，排成可以直接貼進微信公眾號後台的雜誌式版面。共 8 套版式、29 種預設配色（研究簡報另可自訂顏色），全部輸出內聯樣式的 HTML，不依賴圖片、SVG 或定位，貼進公眾號不會跑版。
+把 Markdown 風格的純文字，排成可以直接貼進微信公眾號後台的雜誌式版面。共 9 套版式、32 種預設配色（研究簡報另可自訂顏色），全部輸出內聯樣式的 HTML，不依賴 SVG 或定位，貼進公眾號不會跑版。柱狀圖同樣由色塊和文字組成，和表格一樣直接貼上，不必另外上傳圖片。手繪插畫版式另用到一組 PNG 插圖，網址指向本站的 `assets/`，貼進公眾號時後台會自動轉存。
 
 ## 檔案
 
@@ -11,7 +11,8 @@
 | `paiban.js` | 排版核心，從 `index.html` 抽出，可在 Node.js 或瀏覽器裡呼叫 |
 | `render.js` | 命令列工具：標記檔 → 公眾號 HTML |
 | `build.js` | 改了 `index.html` 之後執行，重新產生 `paiban.js` |
-| `examples/sample.md` | 示範所有語法的範例文章 |
+| `examples/sample.md` | 示範所有語法的範例文章（與排版台「載入示例」相同） |
+| `assets/` | 手繪插畫版式的插圖，供 `index.html` 預覽時讀取（與站點根目錄的 `assets/` 相同） |
 
 ## 版式與配色
 
@@ -25,6 +26,7 @@
 | `poem` | 馬卡龍 | `strawberry` 草莓、`pistachio` 開心果、`lavender` 薰衣草、`lemon` 檸檬 |
 | `tech` | 科技未來 | `wafer` 晶圓、`laser` 雷射、`pcb` 電路、`titan` 鈦金 |
 | `memphis` | 孟菲斯 | `classic` 經典、`candy` 糖果、`primary` 原色 |
+| `hand` | 手繪插畫 | `coral` 珊瑚紅、`sage` 鼠尾草、`mustard` 芥末黃 |
 
 ## 用法
 
@@ -70,7 +72,7 @@ paiban.listStyles();   // 版式與配色清單
 | 鍵 | 說明 | 預設 |
 |---|---|---|
 | `style` | 版式 id | `space` |
-| 配色鍵 | 各版式自己的鍵：`preset`（研究簡報）、`retro`、`minimal`、`space`、`renai`（文藝復興）、`poem`（馬卡龍）、`tech`、`memphis` | 各版式第一個配色 |
+| 配色鍵 | 各版式自己的鍵：`preset`（研究簡報）、`retro`、`minimal`、`space`、`renai`（文藝復興）、`poem`（馬卡龍）、`tech`、`memphis`、`hand`（手繪插畫） | 各版式第一個配色 |
 | `column` | 欄目名，顯示在標題上方 | `市場筆記` |
 | `head` | 標題字體：`sans` 黑體或 `serif` 宋體 | `sans` |
 | `custom` | 研究簡報的自訂主色，搭配 `preset: 'custom'` | `#6A4C93` |
@@ -87,6 +89,7 @@ paiban.listStyles();   // 版式與配色清單
 > 引文
 > —— 出處
 [數據] 數值 | 名稱 | 口徑
+[柱狀] 名稱 | 數值 | 分組
 | 欄 | 欄 |
 |---|---|
 ^ 圖說或資料來源

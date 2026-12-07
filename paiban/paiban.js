@@ -81,7 +81,7 @@ const TECH = [
   {id:'pcb',   name:'電路', bg:'#0F2C23', dot:'#1E473A', ink:'#ECF4EF', text:'#C2D3CB', muted:'#88A497', line:'#28503F', panel:'#13362B', A:'#E3B45A', A2:'#7EDDB4', chip:'#09201A', chipText:'#E3B45A', pin:'#C9A055'},
   {id:'titan', name:'鈦金', bg:'#E8EAEC', dot:'#CDD1D5', ink:'#14171A', text:'#30353A', muted:'#5F666D', line:'#CDD2D7', panel:'#F5F6F7', A:'#E0540C', A2:'#3E4A55', chip:'#1B1F23', chipText:'#F59A5E', pin:'#8E959C'}
 ];
-const DEFAULTS = {style:'space', preset:'ledger', retro:'sunset', minimal:'dai', minimalV:2, space:'deep', renai:'vermilion', poem:'strawberry', tech:'wafer', memphis:'classic', custom:'#6A4C93', column:'市場筆記', head:'sans', view:'phone'};
+const DEFAULTS = {style:'space', preset:'ledger', retro:'sunset', minimal:'dai', minimalV:2, space:'deep', renai:'vermilion', poem:'strawberry', tech:'wafer', memphis:'classic', hand:'coral', custom:'#6A4C93', column:'市場筆記', head:'sans', view:'phone'};
 
 const SAMPLE = `# 示例｜把一篇研究筆記排得清楚好讀
 
@@ -103,7 +103,7 @@ const SAMPLE = `# 示例｜把一篇研究筆記排得清楚好讀
 以 [數據] 開頭的連續幾行會排成一條數據列，一排最多三格。每行依序寫數值、名稱、口徑，用豎線分隔。
 [數據] 16px | 正文字號 | 手機閱讀的舒適大小
 [數據] 1.8 | 正文行高 | 中文長文的常用值
-[數據] 8 | 版式 | 研究簡報、復古未來、極簡、太空、文藝復興、馬卡龍、科技未來、孟菲斯
+[數據] 9 | 版式 | 研究簡報、復古未來、極簡、太空、文藝復興、馬卡龍、科技未來、孟菲斯、手繪插畫
 
 ## 表格 | TABLES
 表格用豎線分隔欄位，第二行寫分隔線。第一欄會加粗，全是數字的欄位會自動靠右對齊，換成數字字體。
@@ -114,6 +114,15 @@ const SAMPLE = `# 示例｜把一篇研究筆記排得清楚好讀
 | 數據 | 22px | 1.2 |
 | 圖說 | 12px | 1.6 |
 ^ 表格或圖片下方，以 ^ 開頭的一行會變成圖說或資料來源。
+
+## 柱狀圖 | CHARTS
+以 [柱狀] 開頭的連續幾行會畫成一張橫向柱狀圖。圖由文字和色塊組成，跟表格一樣直接複製進公眾號，不用另外上傳圖片。每行依序寫名稱、數值、分組，用豎線分隔。
+分組可以省略；有兩個以上分組時，每組一種顏色，並自動加上圖例。分組寫「基準」會畫成灰色，名稱用兩個星號包起來會加粗。
+[柱狀] 甲公司 | +32.5% | 成長股
+[柱狀] 乙公司 | +18.0% | 價值股
+[柱狀] 大盤指數 | +6.6% | 基準
+[柱狀] **丙公司** | -8.4% | 成長股
+^ 數值僅為示意。
 
 ## 引文與清單 | QUOTES
 > 好的版式不搶內容的風頭，只讓讀者順利讀到最後一段。
@@ -138,6 +147,12 @@ const SNIPS = [
   ['小標題', '### 小標題\n'],
   ['引文', '> 引用的句子\n> —— 出處\n'],
   ['數據列', '[數據] 4.2% | 指標名稱 | 日期或口徑\n[數據] 1.8 倍 | 指標名稱 | 日期或口徑\n'],
+  ['柱狀圖', `[柱狀] 項目一 | +12.5% | 分組甲
+[柱狀] 項目二 | +4.0% | 分組乙
+[柱狀] 大盤 | +6.6% | 基準
+[柱狀] 項目三 | -3.2% | 分組甲
+^ 資料來源：
+`],
   ['表格', '| 項目 | 數值 | 變動 |\n|---|---|---|\n| 項目一 | 12.5% | +0.8 |\n^ 資料來源：\n'],
   ['清單', '- 第一點\n- 第二點\n'],
   ['要點框', '::: 卡片 本文要點\n- 要點一\n- 要點二\n:::\n'],
@@ -152,6 +167,7 @@ const CHEAT = [
   ['### 小標題', '緊跟章節頭時是副標，其他位置是小標題'],
   ['> 句子\n> —— 出處', '引文'],
   ['[數據] 值 | 名稱 | 口徑', '數據列，連續幾行並排'],
+  ['[柱狀] 名稱 | 數值 | 分組', '橫向柱狀圖，連續幾行成一張；分組可省略，寫「基準」畫成灰色'],
   ['| 欄 | 欄 |\n|---|---|', '表格'],
   ['![說明](圖片網址)', '圖片；網址以 https:// 開頭，沒有網址就不顯示'],
   ['^ 文字', '圖說或資料來源'],
@@ -238,6 +254,11 @@ function parse(src,K){
       out.push(K.data(ls));
       continue;
     }
+    if(chartTag(t)){
+      const ls=take({test:chartTag}).map(x=>x.slice(chartTag(x).length).split('|').map(v=>v.trim()));
+      out.push(K.chart(ls,capNext(i)?10:24));
+      continue;
+    }
     if(t.startsWith('|')){
       const rows=take(/^\|/).map(l=>l.replace(/^\|/,'').replace(/\|\s*$/,'').split('|').map(c=>c.trim()));
       let head=null, body=rows;
@@ -266,6 +287,61 @@ function parse(src,K){
     out.push(K.para(t));
   }
   return K.wrap(out.join(''));
+}
+
+// ---------- shared: horizontal bar chart ----------
+// Lines starting [柱狀] become one chart, one bar per line: name | value | group. It is drawn only
+// with boxes, borders and widths (no SVG, images or positioning), so WeChat keeps it the way it
+// keeps a table. With one group or none, every bar takes the layout's accent; with two or more,
+// each group takes the next colour of a fixed colour-blind-safe order, in order of first
+// appearance, and a legend names them. A group called 基準 is drawn grey. Bars grow from one
+// zero line; a value below zero grows left and its figure sits just right of the line.
+// **name** sets the name and its figure in bold.
+const chartTag = t => ['[柱狀]','[柱状]','[條形]','[条形]'].find(p=>t.startsWith(p));
+const CHART_PAL = {
+  light:['#257DE0','#F47230','#00B894','#6A4CE2','#EE7FAC','#008A17'],
+  dark: ['#338CED','#E76624','#00A888','#9887EF','#E24D8B','#0AAC23']
+};
+function barChart(rows,mb,o,inl){
+  const val = v => {const x=parseFloat(String(v||'').replace(/[−–—－]/g,'-').replace(/[＋+,，%％ 　]/g,''));return isFinite(x)?x:null;};
+  const items = rows.map(r=>({name:r[0]||'',label:r[1]||'',v:val(r[1]),g:(r[2]||'').trim()})).filter(x=>x.v!==null);
+  if(!items.length) return '';
+  const isBase = g => /^(基準|基准|benchmark)$/i.test(g);
+  const groups=[], bases=[];
+  items.forEach(x=>{const a=isBase(x.g)?bases:groups;if(x.g&&a.indexOf(x.g)<0)a.push(x.g);});
+  const pal = o.pal || CHART_PAL[o.dark?'dark':'light'];
+  const multi = groups.length>1;
+  const color = x => isBase(x.g)||(multi&&!x.g) ? o.base : multi ? pal[groups.indexOf(x.g)%pal.length] : o.A;
+  const lo = Math.min(0,...items.map(x=>x.v)), hi = Math.max(0,...items.map(x=>x.v));
+  // 76% of the plot carries the bars; the rest stays free for the figure after the longest one
+  const s = 76/((hi-lo)||1), negW = -lo*s, posW = 100-negW;
+  const plain = t => String(t).split('**').join('').split('==').join('');
+  const len = t => {let w=0;for(const ch of plain(t))w+=ch.charCodeAt(0)<128?.56:1;return w;};
+  const nameW = Math.min(7,Math.max(2,Math.max(...items.map(x=>len(x.name)))+.2)).toFixed(1);
+  const pct = n => Math.max(0,n).toFixed(2)+'%';
+  const box = (st) => `<section style="${st}overflow:hidden;font-size:0;"><br></section>`;
+  const bar = (w,c,neg) => box(`flex-shrink:0;width:${w};min-width:2px;height:12px;box-sizing:border-box;${o.bar||''}border-radius:${neg?'4px 0 0 4px':'0 4px 4px 0'};background-color:${c};line-height:12px;`);
+  const keys = (multi ? groups.map((g,k)=>[g,pal[k%pal.length]]) : groups.map(g=>[g,o.A])).concat(bases.map(b=>[b,o.base]));
+  const legend = keys.length>1
+    ? `<section style="display:flex;flex-wrap:wrap;margin:0 0 10px;">` + keys.map(([g,c])=>
+        `<section style="display:flex;align-items:center;margin:0 14px 4px 0;">`
+        + box(`flex-shrink:0;width:10px;height:10px;box-sizing:border-box;${o.bar||''}border-radius:2px;background-color:${c};line-height:10px;`)
+        + `<span style="margin-left:6px;font-family:${o.font};font-size:12px;line-height:1.4;letter-spacing:0.5px;color:${o.muted};">${esc(g)}</span></section>`).join('')
+      + `</section>`
+    : '';
+  const body = items.map(x=>{
+    const strong = x.name.length>4&&x.name.startsWith('**')&&x.name.endsWith('**'), c = color(x);
+    const left = negW>0
+      ? `<section style="flex-shrink:0;width:${pct(negW)};display:flex;justify-content:flex-end;align-items:center;">${x.v<0?bar(pct(-x.v*s/negW*100),c,true):''}</section>`
+      : '';
+    const right = `<section style="flex:1;min-width:0;display:flex;align-items:center;padding:5px 0;border-left:1px solid ${o.axis};">`
+      + (x.v>0?bar(pct(x.v*s/posW*100),c,false):'')
+      + `<span style="flex-shrink:0;margin-left:6px;font-family:${o.num};font-size:12.5px;line-height:1.2;font-weight:${strong?700:400};letter-spacing:0;white-space:nowrap;color:${strong?o.ink:o.text};">${esc(plain(x.label))}</span></section>`;
+    return `<section style="display:flex;align-items:center;">`
+      + `<section style="flex-shrink:0;width:${nameW}em;padding-right:8px;font-family:${o.font};font-size:13px;line-height:1.3;text-align:right;white-space:nowrap;overflow:hidden;color:${o.text};">${inl(x.name)}</section>`
+      + `<section style="flex:1;min-width:0;display:flex;align-items:stretch;">${left}${right}</section></section>`;
+  }).join('');
+  return `<section style="margin:6px 0 ${mb}px;">${legend}${body}</section>`;
 }
 
 // Inline-styled lists shared by both skins. Each skin passes its own marker drawing.
@@ -365,6 +441,7 @@ function briefSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 24px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${T.muted};">${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:T.A,ink:INK,text:TEXT,muted:SUB,axis:HAIR,base:'#BFC4C9',font:SANS,num:NUM},inl);},
     ul(a){return list(a,'square',{fs:16,lh:1.8,color:TEXT,mark:T.A,mb:10,last:20});},
     ol(a){return list(a,'ol',{fs:16,lh:1.8,color:TEXT,mark:T.A,mb:10,last:20});},
     hr(){return line(HAIR,1,'8px 0 28px');},
@@ -494,6 +571,7 @@ function retroSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 24px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${R.muted};">${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:R.A,ink:INKR,text:TEXT,muted:R.muted,axis:R.bezel,base:mix(INKR,'#FFFFFF',.72),font:SANS,num:FUT},inl);},
     ul(a){return list(a,'dot',{fs:16,lh:1.8,color:TEXT,mark:R.A,mb:10,last:20});},
     ol(a){return list(a,'ol',{fs:16,lh:1.8,color:TEXT,mark:R.A,mb:10,last:20});},
     // Divider: three lamps in the palette colours
@@ -629,6 +707,7 @@ function minimalSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 30px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${GREY};">${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:M.A,ink:H,text:BODY,muted:GREY,axis:'#D9D9D9',base:'#C8C8C8',font:SANS,num:LIGHT},inl);},
     ul(a){return list(a,'dash',{fs:16,lh:1.9,color:BODY,mark:M.A,mb:8,last:22});},
     ol(a){return list(a,'ol',{fs:16,lh:1.9,color:BODY,mark:M.A,mb:8,last:22});},
     // Divider: a short colour line, flush left like everything else
@@ -812,6 +891,7 @@ function spaceSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 28px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${X.muted};">${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:X.A,ink:X.white,text:X.text,muted:X.muted,axis:X.orbit,base:X.dim,font:SANS,num:NUM,dark:true},inl);},
     ul(a){return list(a,'dot',{fs:16,lh:1.9,color:X.text,mark:X.A,mb:8,last:22});},
     ol(a){return list(a,'ol',{fs:16,lh:1.9,color:X.text,mark:X.A,mb:8,last:22});},
     // Divider: a few stars
@@ -975,6 +1055,7 @@ function renaiSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 26px;font-family:${SERIF};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${R.muted};">${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:R.A,ink:R.ink,text:R.body,muted:R.muted,axis:R.rule,base:mix(R.ink,R.paper,.62),font:SERIF,num:OLDNUM,pal:[R.A,R.B,R.gold,mix(R.A,R.B,.5)]},inl);},
     ul(a){return list(a,'lozenge',{fs:16,lh:1.9,color:R.body,mark:R.A,mb:8,last:22});},
     ol(a){return list(a,'ol',{fs:16,lh:1.9,color:R.body,mark:R.A,mb:8,last:22});},
     // Divider: a hedera leaf, the printer's ornament Aldus made common, between gold rules
@@ -1018,7 +1099,7 @@ function renaiSkin(s,date){
     }
   };
   // Any other block between a heading and its first paragraph cancels the initial
-  ['sub','quote','data','table','image','caption','ul','ol','hr','end','card','small'].forEach(k=>{
+  ['sub','quote','data','chart','table','image','caption','ul','ol','hr','end','card','small'].forEach(k=>{
     const f=K[k]; K[k]=function(){drop=false;return f.apply(K,arguments);};
   });
   return K;
@@ -1172,6 +1253,7 @@ function poemSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 26px;font-family:${SANS};font-size:12px;line-height:1.6;color:${X.muted};"><span style="margin-right:6px;font-size:8px;vertical-align:2px;color:${X.mac(0).foot};">●</span>${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:X.A,ink:X.ink,text:X.body,muted:X.muted,axis:X.rule,base:'#D6D6DC',font:SANS,num:NUM,pal:[0,1,2,3,4].map(k=>X.mac(k).foot)},inl);},
     ul(a){return list(a,'dot',{fs:16,lh:1.85,color:X.body,mb:8,last:22});},
     ol(a){return list(a,'num',{fs:16,lh:1.85,color:X.body,mb:8,last:22});},
     // Divider: five dots, one per flavour
@@ -1336,6 +1418,7 @@ function techSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 26px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${X.muted};"><span style="margin-right:6px;font-family:${MONO};color:${X.A};">//</span>${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:X.A,ink:X.ink,text:X.text,muted:X.muted,axis:X.line,base:X.faint,font:SANS,num:NUM,dark:X.id==='pcb'},inl);},
     ul(a){return list(a,'sq',{fs:16,lh:1.85,color:X.text,mark:X.A,mb:8,last:22});},
     ol(a){return list(a,'ol',{fs:16,lh:1.85,color:X.text,mark:X.A,mb:8,last:22});},
     // Divider: a dashed line
@@ -1525,6 +1608,7 @@ function memphisSkin(s,date){
     caption(t){
       return `<p style="margin:0 0 26px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${MUTED};"><span style="margin-right:6px;font-size:10px;vertical-align:1px;color:${X.deco[0]};">▲</span>${inl(t)}</p>`;
     },
+    chart(r,mb){return barChart(r,mb,{A:C[3],ink:K,text:BODY,muted:MUTED,axis:K,base:'#D0D0D0',font:SANS,num:FUT,pal:[C[3],C[0],C[2],C[1]],bar:'border:1.5px solid '+K+';'},inl);},
     ul(a){return list(a,'glyph',{fs:16,lh:1.85,color:BODY,mb:8,last:20});},
     ol(a){return list(a,'num',{fs:16,lh:1.85,color:BODY,mb:8,last:20});},
     // Divider: a line of confetti
@@ -1562,6 +1646,197 @@ function memphisSkin(s,date){
   };
 }
 
+// ---------- skin 9: hand-drawn ----------
+// The hand-drawn illustration set from the author's template site (godview415.github.io/gzh):
+// cream paper, ink outlines whose corner radii differ so each box looks drawn by hand, flat
+// offset shadows, Kaiti headings, and drawn pictures: a banner over the title, a wavy underline
+// under headings, masking tape on notes and images, icons, dividers and a flower doodle at the
+// end. Figures sit on note-coloured cards, with a red up or green down arrow when the value
+// carries a sign. A key-points card whose title names risks, tips or further reading turns into
+// the matching taped note. The pictures are PNG files on that site: the copied HTML points
+// there, so WeChat uploads them when the article is pasted. This page cannot load remote
+// images, so the preview swaps in copies of the same files kept beside this page.
+const HAND_URL = 'https://godview415.github.io/gzh/assets/', HAND_LOCAL = 'assets/';
+const KAI = "'Kaiti TC','Kaiti SC',STKaiti,BiauKai,'DFKai-SB',KaiTi,'PingFang TC','PingFang SC','Microsoft JhengHei','Microsoft YaHei',sans-serif";
+// A = the palette colour (number discs, shadows); onA = text on it; deep = A darkened for bold
+// text and labels (4.5:1 on the paper); num = A darkened for figures (3:1 on every tile);
+// soft / pale = note ground and tint; tiles = the three figure cards; hdr = table header
+// colours, alternating; hl = the highlighter; tape / bullet / divider = which drawings it uses.
+const HAND = [
+  {id:'coral',   name:'珊瑚紅', A:'#F2765F', onA:'#FFFFFF', deep:'#C0452E', num:'#DC583F', soft:'#FFF1EC', pale:'#F9D5CF',
+   tiles:['#FFF1EC','#FFF8E1','#EEF6FB'], hdr:['#F9D5CF','#D5E8D4'], hl:'rgba(244,185,66,.55)', tape:'tape_pink', bullet:'bullet_star', divider:'divider_wave'},
+  {id:'sage',    name:'鼠尾草', A:'#6FA57A', onA:'#FFFFFF', deep:'#4D7B56', num:'#5C9167', soft:'#F1F8EF', pale:'#D5E8D4',
+   tiles:['#F1F8EF','#FFF8E1','#EEF6FB'], hdr:['#D5E8D4','#FBE3A1'], hl:'rgba(143,185,150,.55)', tape:'tape_green', bullet:'bullet_star', divider:'divider_scribble'},
+  {id:'mustard', name:'芥末黃', A:'#E0A21F', onA:'#3A3A3A', deep:'#8F6A15', num:'#AD7F18', soft:'#FFF8E1', pale:'#FBE3A1',
+   tiles:['#FFF8E1','#FFF1EC','#EEF6FB'], hdr:['#FBE3A1','#D5E8D4'], hl:'rgba(244,185,66,.55)', tape:'tape', bullet:'bullet_arrow', divider:'divider_stars'}
+];
+function handTheme(s){return HAND.find(x=>x.id===s.hand)||HAND[0];}
+function handSkin(s,date){
+  const X = handTheme(s);
+  const K = '#3A3A3A', SUBT = '#5B564D', MUTED = '#6B6558', NOTE = '#4A463F';
+  const R1 = '14px 26px 12px 28px/28px 12px 26px 14px', R2 = '26px 12px 28px 14px/12px 28px 14px 26px',
+        R3 = '20px 30px 18px 26px/26px 18px 30px 20px', RC = '50% 46% 54% 48%/48% 54% 46% 52%';
+  const pic = n => HAND_URL+n+'.png';
+  // A drawing on its own line: img carries its width (and margin:0 auto to centre), wrap the margins
+  const art = (n,img,wrap) => `<section style="line-height:0;${wrap||''}"><img src="${pic(n)}" alt="" style="display:block;max-width:100%;height:auto;border:0;${img}"></section>`;
+  const icon = (n,w) => `<img src="${pic(n)}" alt="" style="display:inline-block;width:${w}px;height:auto;margin:-4px 6px 0 0;vertical-align:middle;border:0;">`;
+  // Red up, green down, as Chinese-language markets colour them
+  const arrow = v => /^[+＋]/.test(v||'') ? 'arrow_up' : /^[-−–－]/.test(v||'') ? 'arrow_down' : '';
+  const arrowPic = v => arrow(v) ? `<img src="${pic(arrow(v))}" alt="" style="display:inline-block;width:12px;height:auto;margin-left:4px;vertical-align:middle;border:0;">` : '';
+  const P = `margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:1.95;letter-spacing:0.6px;color:${K};text-align:justify;`;
+  const inl = x => esc(x)
+    .replace(/\*\*(.+?)\*\*/g,`<strong style="font-weight:700;color:${X.deep};">$1</strong>`)
+    .replace(/==(.+?)==/g,`<span style="background-image:linear-gradient(transparent 55%,${X.hl} 55%);padding:0 2px;font-weight:700;color:${K};">$1</span>`);
+  const lst = makeList(inl);
+  const disc = (n,d,fs,st) => `<span style="display:inline-block;width:${d}px;height:${d}px;box-sizing:border-box;border:2px solid ${K};border-radius:${RC};background-color:${X.A};font-family:${SANS};font-size:${fs}px;line-height:${d-4}px;font-weight:700;letter-spacing:0;text-align:center;text-indent:0;color:${X.onA};${st||''}">${n}</span>`;
+
+  function list(items,kind,o){
+    const W = {num:32,pic:28,dot:14,ref:28}[kind];
+    return lst(items,Object.assign({W,marker:k=>{
+      if(kind==='num') return `<span style="display:inline-block;width:${W}px;text-indent:0;">${disc(k+1,22,12,'vertical-align:-4px;')}</span>`;
+      if(kind==='dot') return `<span style="display:inline-block;width:${W}px;text-indent:0;font-weight:700;color:${o.mark};">·</span>`;
+      if(kind==='ref') return `<span style="display:inline-block;width:${W}px;text-indent:0;color:${o.mark};">[${k+1}]</span>`;
+      return `<span style="display:inline-block;width:${W}px;text-indent:0;"><img src="${pic(X.bullet)}" alt="" style="display:inline-block;width:18px;height:auto;vertical-align:-3px;border:0;"></span>`;
+    }},o));
+  }
+  function boxBody(lines,o,ulKind,olKind){
+    const html=[]; let k=0;
+    while(k<lines.length){
+      const t=lines[k];
+      if(/^[-*•]\s+/.test(t)){const a=[];while(k<lines.length&&/^[-*•]\s+/.test(lines[k])){a.push(lines[k].replace(/^[-*•]\s+/,''));k++;}html.push(list(a,ulKind,o));continue;}
+      if(/^\d+(\.\s+|、)/.test(t)){const a=[];while(k<lines.length&&/^\d+(\.\s+|、)/.test(lines[k])){a.push(lines[k].replace(/^\d+(\.\s+|、)/,''));k++;}html.push(list(a,olKind,o));continue;}
+      html.push(`<p style="margin:0 0 ${o.mb}px;font-family:${SANS};font-size:${o.fs}px;line-height:${o.lh};letter-spacing:0.5px;color:${o.color};">${inl(t)}</p>`);k++;
+    }
+    return html.join('');
+  }
+
+  return {
+    // Title: the doodle banner, column and date on hand-drawn chips, then the headline on a
+    // white card with a coloured shadow and a wavy underline
+    title(h){
+      const chip = (t,bg,r) => `<span style="display:inline-block;margin:0 6px 6px 0;padding:2px 12px;border:1.5px solid ${K};border-radius:${r};background-color:${bg};font-family:${SANS};font-size:12px;line-height:20px;letter-spacing:0.5px;color:${K};">${esc(t)}</span>`;
+      const meta = (s.column||date) ? `<section style="margin:0 0 6px;">${s.column?chip(s.column,X.pale,R1):''}${date?chip(date,'#FFFFFF',R2):''}</section>` : '';
+      return art('banner','width:100%;','margin:0 0 8px;')
+        + meta
+        + `<section style="margin:0 4px 30px 0;padding:16px 16px 14px;border:2.5px solid ${K};border-radius:${R1};background-color:#FFFFFF;box-shadow:4px 4px 0 ${X.A};">`
+        +   `<h1 style="margin:0;font-family:${KAI};font-size:24px;line-height:1.45;font-weight:700;letter-spacing:1px;color:${K};">${inl(h)}</h1>`
+        +   art('underline_wave','width:120px;','margin:8px 0 0;')
+        + `</section>`;
+    },
+    // Chapter: a hand-drawn number disc, the English as a small label, the title in Kaiti, a wavy underline
+    chapter(n,zh,en,deck,first){
+      return `<section style="margin:${first?4:40}px 0 16px;">`
+        + `<section style="display:flex;align-items:center;">`
+        +   `<section style="flex-shrink:0;width:36px;height:36px;box-sizing:border-box;border:2px solid ${K};border-radius:${RC};background-color:${X.A};box-shadow:2px 2px 0 ${K};text-align:center;font-family:${SANS};font-size:15px;line-height:32px;font-weight:700;color:${X.onA};">${String(n).padStart(2,'0')}</section>`
+        +   `<section style="flex:1;min-width:0;margin-left:10px;">`
+        +     (en?`<p style="margin:0;font-family:${SANS};font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${X.deep};">${esc(en)}</p>`:'')
+        +     `<h2 style="margin:0;font-family:${KAI};font-size:20px;line-height:1.5;font-weight:700;letter-spacing:1px;color:${K};">${inl(zh)}</h2>`
+        +   `</section>`
+        + `</section>`
+        + art('underline_wave','width:110px;','margin:6px 0 0 46px;')
+        + (deck?`<p style="margin:8px 0 0 46px;font-family:${SANS};font-size:14px;line-height:1.7;letter-spacing:0.5px;color:${SUBT};">${inl(deck)}</p>`:'')
+        + `</section>`;
+    },
+    // Subhead: a drawn star and a dashed underline in the palette colour
+    sub(t){
+      return `<h3 style="margin:26px 0 12px;font-family:${KAI};font-size:17px;line-height:1.7;font-weight:700;letter-spacing:0.5px;color:${K};"><img src="${pic('icon_star')}" alt="" style="display:inline-block;width:20px;height:auto;margin:0 6px 0 0;vertical-align:-3px;border:0;"><span style="padding-bottom:1px;border-bottom:2px dashed ${X.A};">${inl(t)}</span></h3>`;
+    },
+    // Quote: a white card between drawn quotation marks
+    quote(q,at){
+      return `<section style="margin:24px 4px 26px 0;padding:14px 16px 12px;border:2px solid ${K};border-radius:${R3};background-color:#FFFFFF;box-shadow:3px 3px 0 ${X.pale};">`
+        + art('quote_open','width:30px;','margin:0 0 2px;')
+        + (q.length?`<p style="margin:0;padding:0 6px;font-family:${KAI};font-size:16px;line-height:1.9;font-weight:700;letter-spacing:0.5px;color:${K};">${q.map(inl).join('<br>')}</p>`:'')
+        + art('quote_close','width:30px;margin:0 0 0 auto;','margin:2px 0 0;')
+        + at.map(a=>`<p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.6;color:${MUTED};text-align:right;">${inl(a)}</p>`).join('')
+        + `</section>`;
+    },
+    // Data: one figure gets the big card with a chart icon; two or three sit on note-coloured cards
+    data(ls){
+      let h='';
+      for(let k=0;k<ls.length;k+=3){
+        const row=ls.slice(k,k+3), n=row.length, mt=k?0:8, mb=k+3>=ls.length?26:12;
+        if(n===1){
+          const c=row[0];
+          h+=`<section style="margin:${mt}px 4px ${mb}px 0;padding:16px 14px 14px;border:2.5px solid ${K};border-radius:${R1};background-color:${X.soft};box-shadow:4px 4px 0 ${K};text-align:center;">`
+            + art('icon_chart','width:34px;margin:0 auto;','')
+            + `<p style="margin:4px 0 0;font-family:${KAI};font-size:36px;line-height:1.3;font-weight:700;color:${X.num};">${inl(c[0]||'')}${arrowPic(c[0])}</p>`
+            + (c[1]?`<p style="margin:4px 0 0;font-family:${SANS};font-size:15px;line-height:1.7;color:${K};">${inl(c[1])}</p>`:'')
+            + (c[2]?`<p style="margin:4px 0 0;font-family:${SANS};font-size:11.5px;line-height:1.5;color:${MUTED};">${inl(c[2])}</p>`:'')
+            + `</section>`;
+          continue;
+        }
+        const fs=n===2?24:20, R=[R1,R2,R3];
+        h+=`<section style="display:flex;margin:${mt}px 4px ${mb}px 0;">` + row.map((c,j)=>
+          `<section style="flex:1;min-width:0;${j<n-1?'margin-right:8px;':''}padding:12px 6px 10px;box-sizing:border-box;border:2px solid ${K};border-radius:${R[j]};background-color:${X.tiles[j]};box-shadow:2px 2px 0 ${K};text-align:center;">`
+          + `<p style="margin:0;font-family:${KAI};font-size:${fs}px;line-height:1.3;font-weight:700;color:${X.num};">${inl(c[0]||'')}${arrowPic(c[0])}</p>`
+          + (c[1]?`<p style="margin:4px 0 0;font-family:${SANS};font-size:12px;line-height:1.5;color:${SUBT};">${inl(c[1])}</p>`:'')
+          + (c[2]?`<p style="margin:3px 0 0;font-family:${SANS};font-size:11px;line-height:1.45;color:${MUTED};">${inl(c[2])}</p>`:'')
+          + `</section>`).join('') + `</section>`;
+      }
+      return h;
+    },
+    // Table: a solid ink frame with dashed cell lines, header cells in two alternating tints
+    table(head,body,idx,isNum,mb){
+      const al=j=>isNum[j]?'right':'left';
+      const cell=`border:1.5px dashed ${K};`;
+      const thead=head?`<tr>${idx.map(j=>`<th style="padding:9px 8px;${cell}background-color:${X.hdr[j%2]};font-family:${SANS};font-size:13px;line-height:1.5;font-weight:700;letter-spacing:0.5px;color:${K};text-align:${al(j)};vertical-align:bottom;">${inl(head[j]||'')}</th>`).join('')}</tr>`:'';
+      const tbody=body.map((r,k)=>`<tr>${idx.map(j=>`<td style="padding:9px 8px;${cell}background-color:${k%2?'#FFFAF0':'#FFFFFF'};font-family:${isNum[j]?NUM:SANS};font-size:13.5px;line-height:1.65;font-weight:${j===0?700:400};color:${K};text-align:${al(j)};vertical-align:top;">${inl(r[j]||'')}</td>`).join('')}</tr>`).join('');
+      return `<section style="margin:8px 4px ${mb}px 0;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;border:2px solid ${K};"><tbody>${thead}${tbody}</tbody></table></section>`;
+    },
+    // Image: a white mount taped to the page
+    image(alt,url,mb){
+      return `<section style="margin:26px 4px ${mb}px 0;padding:10px;border:2px solid ${K};border-radius:${R2};background-color:#FFFFFF;box-shadow:3px 3px 0 ${X.A};">`
+        + art(X.tape,'width:80px;margin:0 auto;','margin:-26px 0 6px;')
+        + `<img src="${esc(url)}" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0;">`
+        + `</section>`;
+    },
+    caption(t){
+      return `<p style="margin:0 0 24px;font-family:${SANS};font-size:12px;line-height:1.6;letter-spacing:0.3px;color:${MUTED};">✎ ${inl(t)}</p>`;
+    },
+    chart(r,mb){return barChart(r,mb,{A:X.A,ink:K,text:K,muted:MUTED,axis:'#CFC6B0',base:'#D9D2C3',font:SANS,num:NUM,pal:[X.A].concat(['#F2765F','#7FB3D5','#6FA57A','#E0A21F'].filter(c=>c!==X.A)),bar:'border:1.5px solid '+K+';'},inl);},
+    ul(a){return list(a,'pic',{fs:15,lh:1.9,color:K,mb:8,last:16});},
+    ol(a){return list(a,'num',{fs:15,lh:1.9,color:K,mb:8,last:16});},
+    hr(){return art(X.divider,'width:100%;','margin:18px 0 26px;');},
+    // End mark: the flower doodle with 完 on a small drawn label
+    end(){
+      return art('footer_doodle','width:100%;','margin:36px 0 0;')
+        + `<section style="margin:6px 0 30px;text-align:center;"><span style="display:inline-block;padding:2px 18px;border:2px solid ${K};border-radius:${R1};background-color:#FFFFFF;box-shadow:2px 2px 0 ${X.A};font-family:${KAI};font-size:15px;line-height:1.7;font-weight:700;letter-spacing:2px;color:${K};">完</span></section>`;
+    },
+    // Key points: a taped white card with a star title and numbered discs. A title naming risks,
+    // tips or further reading gives the matching taped note instead (coral, yellow, blue).
+    card(title,body){
+      const t=title||'';
+      const note = /風險|风险/.test(t) ? {bg:'#FFF1EC',sh:'#F2765F',tape:'tape_pink',icon:'icon_warn'}
+        : /貼士|贴士|提示|提醒|注意|tips?/i.test(t) ? {bg:'#FFF8E1',sh:'#F4B942',tape:'tape',icon:'icon_bulb'}
+        : /延伸|參考|参考|閱讀|阅读|推薦|推荐/.test(t) ? {bg:'#EEF6FB',sh:'#7FB3D5',tape:'tape',icon:'icon_book'}
+        : null;
+      if(note){
+        return `<section style="margin:32px 4px 26px 0;padding:12px 16px 12px;border:2px solid ${K};border-radius:${R2};background-color:${note.bg};box-shadow:3px 3px 0 ${note.sh};">`
+          + art(note.tape,'width:80px;margin:0 auto;','margin:-26px 0 6px;')
+          + `<p style="margin:0 0 6px;font-family:${SANS};font-size:14.5px;line-height:1.6;font-weight:700;letter-spacing:0.5px;color:${K};">${icon(note.icon,24)}${inl(t)}</p>`
+          + boxBody(body,{fs:14,lh:1.85,color:NOTE,mb:6,last:4},'num','num')
+          + `</section>`;
+      }
+      return `<section style="margin:36px 4px 28px 0;padding:18px 16px 12px;border:2.5px solid ${K};border-radius:${R3};background-color:#FFFFFF;box-shadow:4px 4px 0 ${X.A};">`
+        + art(X.tape,'width:90px;margin:0 auto;','margin:-34px 0 8px;')
+        + (t?`<p style="margin:0 0 8px;text-align:center;font-family:${KAI};font-size:18px;line-height:1.5;font-weight:700;letter-spacing:1px;color:${K};">${icon('icon_star',24)}${inl(t)}</p>`:'')
+        + boxBody(body,{fs:15,lh:1.8,color:K,mb:8,last:6},'num','num')
+        + `</section>`;
+    },
+    // Small print: a dashed rule, a book (sources) or warning (risk, disclaimer) icon, numbered references
+    small(title,body){
+      const t=title||'';
+      const ic = /來源|来源|參考|参考|出處|出处/.test(t) ? 'icon_book' : /風險|风险|聲明|声明|免責|免责|提示/.test(t) ? 'icon_warn' : 'icon_book';
+      return `<section style="margin:28px 0 4px;padding:12px 4px 2px;border-top:2px dashed #CFC6B0;">`
+        + (t?`<p style="margin:0 0 6px;font-family:${SANS};font-size:13px;line-height:1.5;font-weight:700;letter-spacing:0.5px;color:${MUTED};">${icon(ic,20)}${inl(t)}</p>`:'')
+        + boxBody(body,{fs:12,lh:1.8,color:MUTED,mark:'#9A9286',mb:4,last:4},'dot','ref') + `</section>`;
+    },
+    para(t){return `<p style="${P}">${inl(t)}</p>`;},
+    // Plate: cream paper
+    wrap(h){return `<section style="padding:16px 14px 20px;background-color:#FDF8EE;font-family:${SANS};font-size:15px;line-height:1.9;color:${K};word-wrap:break-word;">${h}</section>`;}
+  };
+}
+
 // Each layout: its skin, its palette list, which state key holds the palette, and its swatch look.
 const STYLES = {
   brief:   {skin:briefSkin,   list:PRESETS, key:'preset',  accent:s=>theme(s).A,      swatch:p=>p.accent},
@@ -1571,7 +1846,8 @@ const STYLES = {
   renaissance: {skin:renaiSkin, list:RENAI, key:'renai', accent:s=>renaiTheme(s).A, swatch:p=>`radial-gradient(circle,${p.A} 0 38%,${p.gold} 42% 54%,${p.paper} 58%)`},
   poem:    {skin:poemSkin,    list:POEM,    key:'poem',    accent:s=>poemTheme(s).A,  swatch:p=>{const c=MAC[p.start];return `linear-gradient(${c.shell} 0 36%,${c.foot} 36% 43%,#FFF8EC 43% 57%,${c.foot} 57% 64%,${c.shell} 64%)`;}},
   tech:    {skin:techSkin,    list:TECH,    key:'tech',    accent:s=>techTheme(s).A,  swatch:p=>`conic-gradient(${p.A} 0 25%,${p.bg} 25% 50%,${p.A2} 50% 75%,${p.bg} 75%)`},
-  memphis: {skin:memphisSkin, list:MEMPHIS, key:'memphis', accent:s=>mix(memphisTheme(s).C[0],'#1A1A1A',.4), swatch:p=>`conic-gradient(${p.C[0]} 0 25%,${p.C[1]} 25% 50%,${p.C[2]} 50% 75%,${p.C[3]} 75%)`}
+  memphis: {skin:memphisSkin, list:MEMPHIS, key:'memphis', accent:s=>mix(memphisTheme(s).C[0],'#1A1A1A',.4), swatch:p=>`conic-gradient(${p.C[0]} 0 25%,${p.C[1]} 25% 50%,${p.C[2]} 50% 75%,${p.C[3]} 75%)`},
+  hand:    {skin:handSkin,    list:HAND,    key:'hand',    accent:s=>handTheme(s).deep, swatch:p=>`radial-gradient(circle,${p.A} 0 48%,${p.pale} 52%)`}
 };
 function render(src,s,date){
   return parse(src, (STYLES[s.style]||STYLES.brief).skin(s,date));
@@ -1586,7 +1862,7 @@ function renderWith(src, opts, date) {
   return render(String(src || ''), s, date === undefined ? '' : date);
 }
 function listStyles() {
-  const NAMES = {brief:'研究簡報', retro:'復古未來', minimal:'極簡', space:'太空', renaissance:'文藝復興', poem:'馬卡龍', tech:'科技未來', memphis:'孟菲斯'};
+  const NAMES = {brief:'研究簡報', retro:'復古未來', minimal:'極簡', space:'太空', renaissance:'文藝復興', poem:'馬卡龍', tech:'科技未來', memphis:'孟菲斯', hand:'手繪插畫'};
   return Object.keys(STYLES).map(id => ({
     id, name: NAMES[id] || id, key: STYLES[id].key,
     variants: STYLES[id].list.map(p => ({id: p.id, name: p.name}))
